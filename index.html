@@ -131,6 +131,15 @@
     <button type="button" class="btn-accueil">Retour</button>
   </section>
 
+  <section id="exo" hidden>
+    <h1>Feuille d'exercice</h1>
+    <p class="discret" id="exoInfo"></p>
+    <div id="exoEnonces"></div>
+    <button type="button" class="principal" id="btnReveler">Révéler les réponses</button>
+    <div id="exoCorrige" hidden></div>
+    <button type="button" class="btn-accueil">Retour à l'accueil</button>
+  </section>
+
   <section id="seance" hidden>
     <div class="entete-carte"><span id="cDiapo"></span><span class="chrono" id="cChrono" aria-label="Temps écoulé">0:00</span></div>
     <p class="discret" id="cLieu"></p>
@@ -360,7 +369,16 @@ function lancerFeuille() {
   const qs = [...document.querySelectorAll("#feuilleChapitres input:checked")].flatMap((i) => i._questions);
   if (!qs.length) { $("#feuilleMsg").textContent = "Coche au moins un chapitre."; return; }
   const n = Math.max(1, parseInt($("#feuilleNb").value, 10) || 20);
-  lancer(melanger(qs).slice(0, n)); // le tirage au hasard mélange QCM et questions ouvertes
+  afficherExo(melanger(qs).slice(0, n)); // le tirage au hasard mélange QCM et questions ouvertes
+}
+function afficherExo(liste) {
+  const [enonces, corrige] = enoncesEtCorrige(liste, { aide: true });
+  $("#exoInfo").textContent = `${liste.length} question${liste.length > 1 ? "s" : ""}`;
+  $("#exoEnonces").replaceChildren(enonces);
+  $("#exoCorrige").replaceChildren(el("h2", { textContent: "Réponses" }), corrige);
+  $("#exoCorrige").hidden = true;
+  $("#btnReveler").hidden = false;
+  montrer("exo");
 }
 
 // ---------- Séance ----------
@@ -398,10 +416,10 @@ const badges = (q) => (q.horsCours || q.niveau) && el("div", {},
   q.horsCours && el("span", { class: "badge hors", textContent: "Hors cours" }),
   q.niveau && el("span", { class: "badge", textContent: q.niveau }));
 
-function blocIndice(q) {
+function blocIndice(q, libelle = "Indice") {
   if (!q.aide) return null;
   const aide = el("p", { class: "aide", hidden: true, textContent: q.aide });
-  const b = el("button", { type: "button", class: "petit", textContent: "Indice",
+  const b = el("button", { type: "button", class: "petit", textContent: libelle,
     onclick: (e) => { e.stopPropagation(); aide.hidden = false; b.hidden = true; } });
   return el("div", {}, b, aide);
 }
@@ -476,21 +494,29 @@ function terminer() {
 }
 
 // ---------- Export des erreurs (page imprimable, à enregistrer en PDF) ----------
-function afficherExport() {
-  const qs = visibles();
-  const liste = [...qs.filter((q) => P.rates[q.id]), ...qs.filter((q) => P.revoir[q.id] && !P.rates[q.id])];
+// Énoncés numérotés + réponses dans le même ordre (servent à l'export et à la feuille d'exercice)
+function enoncesEtCorrige(liste, { aide = false, note = false } = {}) {
   const enonces = el("ol"), corrige = el("ol");
   for (const q of liste) {
     const choix = q.qcm ? melanger([q.reponse, ...q.faux]) : null;
     enonces.append(el("li", {},
       el("p", { class: "lieu", textContent: `${q.ue} · ${q.chap}${q.diapo ? ` · Diapo ${q.diapo}` : ""}` }),
+      q.horsCours && el("span", { class: "badge hors", textContent: "Hors cours" }),
       el("p", { class: "question", textContent: q.question }),
       choix && el("ol", { type: "A" }, ...choix.map((c) => el("li", { textContent: c }))),
-      P.revoir[q.id] && el("p", { class: "note", textContent: "Tu voulais revérifier cette question" })));
+      aide && blocIndice(q, "Aide"),
+      note && P.revoir[q.id] && el("p", { class: "note", textContent: "Tu voulais revérifier cette question" })));
     corrige.append(el("li", {},
       el("span", { class: "reponse", textContent: (choix ? "ABCD"[choix.indexOf(q.reponse)] + ". " : "") + q.reponse }),
       q.diapo && el("span", { class: "discret", textContent: ` (diapo ${q.diapo})` })));
   }
+  return [enonces, corrige];
+}
+
+function afficherExport() {
+  const qs = visibles();
+  const liste = [...qs.filter((q) => P.rates[q.id]), ...qs.filter((q) => P.revoir[q.id] && !P.rates[q.id])];
+  const [enonces, corrige] = enoncesEtCorrige(liste, { note: true });
   $("#exportContenu").replaceChildren(
     el("h1", { textContent: "Mes erreurs à retravailler" }),
     el("p", { class: "discret", textContent: new Date().toLocaleDateString("fr-FR", { dateStyle: "long" }) }),
@@ -511,6 +537,11 @@ $("#btnDiapos").addEventListener("click", () => lancer([...chapitreChoisi].sort(
 $("#btnVrac").addEventListener("click", () => lancer(melanger(chapitreChoisi)));
 $("#btnTerminer").addEventListener("click", terminer);
 $("#btnImprimer").addEventListener("click", () => window.print());
+$("#btnReveler").addEventListener("click", () => {
+  $("#btnReveler").hidden = true;
+  $("#exoCorrige").hidden = false;
+  $("#exoCorrige").scrollIntoView({ behavior: "smooth" });
+});
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 charger();
