@@ -113,9 +113,11 @@
   <section id="ordre" hidden>
     <p class="discret" id="ordreUE"></p>
     <h1 id="ordreTitre"></h1>
+    <p id="ordreReste"></p>
     <p>Comment veux-tu réviser ce chapitre ?</p>
     <button type="button" class="principal" id="btnDiapos">Dans l'ordre des diapos</button>
     <button type="button" class="principal" id="btnVrac">En vrac</button>
+    <button type="button" id="btnLibre">Mode libre : tout le chapitre sur une page</button>
     <button type="button" class="btn-accueil">Retour</button>
   </section>
 
@@ -132,7 +134,7 @@
   </section>
 
   <section id="exo" hidden>
-    <h1>Feuille d'exercice</h1>
+    <h1 id="exoTitre"></h1>
     <p class="discret" id="exoInfo"></p>
     <div id="exoEnonces"></div>
     <button type="button" class="principal" id="btnReveler">Révéler les réponses</button>
@@ -348,10 +350,20 @@ function afficherAccueil() {
 let chapitreChoisi = [];
 function choisirOrdre(ue, chap, lst) {
   chapitreChoisi = lst;
+  const reste = lst.filter((q) => !P.acquis[q.id]).length;
   $("#ordreUE").textContent = ue;
   $("#ordreTitre").textContent = chap;
+  $("#ordreReste").textContent = reste
+    ? `Il te reste ${reste} question${reste > 1 ? "s" : ""} sur ${lst.length} : celles que tu as réussies sont mises de côté.`
+    : `Tout est acquis, bravo ! Tu repars sur les ${lst.length} questions.`;
   montrer("ordre");
 }
+// Les questions déjà réussies sont sautées ; quand tout est acquis, on repart sur tout le chapitre.
+function aFaire() {
+  const reste = chapitreChoisi.filter((q) => !P.acquis[q.id]);
+  return reste.length ? reste : chapitreChoisi;
+}
+const parDiapo = (a, b) => numDiapo(a) - numDiapo(b);
 
 // ---------- Mode feuille d'exercice ----------
 function afficherFeuille() {
@@ -369,10 +381,11 @@ function lancerFeuille() {
   const qs = [...document.querySelectorAll("#feuilleChapitres input:checked")].flatMap((i) => i._questions);
   if (!qs.length) { $("#feuilleMsg").textContent = "Coche au moins un chapitre."; return; }
   const n = Math.max(1, parseInt($("#feuilleNb").value, 10) || 20);
-  afficherExo(melanger(qs).slice(0, n)); // le tirage au hasard mélange QCM et questions ouvertes
+  afficherExo(melanger(qs).slice(0, n), "Feuille d'exercice"); // le tirage au hasard mélange QCM et questions ouvertes
 }
-function afficherExo(liste) {
+function afficherExo(liste, titre) {
   const [enonces, corrige] = enoncesEtCorrige(liste, { aide: true });
+  $("#exoTitre").textContent = titre;
   $("#exoInfo").textContent = `${liste.length} question${liste.length > 1 ? "s" : ""}`;
   $("#exoEnonces").replaceChildren(enonces);
   $("#exoCorrige").replaceChildren(el("h2", { textContent: "Réponses" }), corrige);
@@ -533,8 +546,9 @@ document.querySelectorAll(".btn-export").forEach((b) => b.addEventListener("clic
 document.querySelectorAll(".btn-accueil").forEach((b) => b.addEventListener("click", afficherAccueil));
 $("#btnFeuille").addEventListener("click", afficherFeuille);
 $("#btnLancerFeuille").addEventListener("click", lancerFeuille);
-$("#btnDiapos").addEventListener("click", () => lancer([...chapitreChoisi].sort((a, b) => numDiapo(a) - numDiapo(b))));
-$("#btnVrac").addEventListener("click", () => lancer(melanger(chapitreChoisi)));
+$("#btnDiapos").addEventListener("click", () => lancer([...aFaire()].sort(parDiapo)));
+$("#btnVrac").addEventListener("click", () => lancer(melanger(aFaire())));
+$("#btnLibre").addEventListener("click", () => afficherExo([...chapitreChoisi].sort(parDiapo), `Mode libre · ${$("#ordreTitre").textContent}`));
 $("#btnTerminer").addEventListener("click", terminer);
 $("#btnImprimer").addEventListener("click", () => window.print());
 $("#btnReveler").addEventListener("click", () => {
