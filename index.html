@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes révisions</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#4f6d8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Révisions">
+<style>
+  :root { --fond:#f6f4ef; --carte:#fff; --texte:#1f2933; --doux:#5f6b7a; --bleu:#4f6d8f; --vert:#2e7d4f; --rouge:#b3261e; --gris:#e3e8ee; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--fond); color:var(--texte); font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  main { max-width:640px; margin:0 auto; padding:16px 16px calc(28px + env(safe-area-inset-bottom)); }
+  h1 { font-size:1.6rem; margin:.3em 0; }
+  h2 { font-size:1.2rem; margin:1.2em 0 .5em; }
+  p { margin:.5em 0; }
+  button { font:inherit; color:var(--texte); background:var(--gris); width:100%; min-height:52px; border:0; border-radius:14px; padding:12px 16px; margin:6px 0; cursor:pointer; }
+  button.principal { background:var(--bleu); color:#fff; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible { outline:3px solid #f0b429; outline-offset:2px; }
+  button.petit { width:auto; min-height:44px; padding:8px 14px; font-size:.9rem; margin:10px 8px 0 0; }
+  .discret { color:var(--doux); font-size:.9rem; }
+  .centre { text-align:center; }
+
+  .filtre { display:flex; gap:6px; margin:8px 0; }
+  .filtre button { margin:0; font-size:.95rem; padding:8px; }
+  .filtre button[aria-pressed="true"] { background:var(--bleu); color:#fff; }
+
+  .chapitre { display:grid; grid-template-columns:1fr auto; gap:8px 12px; text-align:left; background:var(--carte); box-shadow:0 1px 3px #0002; }
+  .chap-chiffres { color:var(--doux); font-variant-numeric:tabular-nums; }
+  .barre { grid-column:1/-1; height:10px; border-radius:5px; background:var(--gris); overflow:hidden; }
+  .barre span { display:block; height:100%; background:var(--vert); }
+
+  .entete-carte { display:flex; justify-content:space-between; align-items:baseline; font-weight:700; }
+  .chrono { font-variant-numeric:tabular-nums; color:var(--bleu); }
+  .carte, .face { background:var(--carte); border-radius:18px; padding:20px; box-shadow:0 2px 8px #0002; }
+  .carte { margin:12px 0; }
+  .retournable { background:none; box-shadow:none; padding:0; perspective:1200px; cursor:pointer; }
+  .faces { display:grid; transition:transform .45s; transform-style:preserve-3d; }
+  .retournee .faces { transform:rotateY(180deg); }
+  .face { grid-area:1/1; min-height:280px; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+  .verso { transform:rotateY(180deg); }
+  .retournable:not(.retournee) .verso, .retournee .recto { pointer-events:none; }
+  .question { font-size:1.2rem; font-weight:600; white-space:pre-line; }
+  .reponse { font-size:1.15rem; white-space:pre-line; }
+  .etiquette { color:var(--doux); font-size:.85rem; text-transform:uppercase; letter-spacing:.05em; margin:0; }
+  .aide { background:#fff6dd; border-radius:10px; padding:10px 12px; white-space:pre-line; }
+  .badge { display:inline-block; font-size:.8rem; padding:2px 10px; border-radius:999px; background:var(--gris); margin:0 6px 6px 0; }
+  .badge.hors { background:#ffe3c2; color:#7a3e00; font-weight:600; }
+  .revoir[aria-pressed="true"] { background:#ffe3c2; color:#7a3e00; }
+
+  .choix { text-align:left; background:#eef1f5; }
+  .choix:disabled { opacity:1; }
+  .choix.juste { background:var(--vert); color:#fff; }
+  .choix.faux { background:var(--rouge); color:#fff; }
+  .choix.juste::before { content:"✓ "; }
+  .choix.faux::before { content:"✗ "; }
+  .verdict { font-weight:700; }
+  .duo { display:flex; gap:10px; }
+  .duo button { flex:1; }
+  button.ok { background:var(--vert); color:#fff; font-weight:600; }
+  button.ko { background:var(--rouge); color:#fff; font-weight:600; }
+
+  .score { font-size:2.6rem; font-weight:700; text-align:center; margin:.2em 0; }
+  .citation { margin:20px 0 8px; background:var(--carte); border-left:6px solid var(--bleu); border-radius:12px; padding:20px; font-size:1.25rem; font-style:italic; box-shadow:0 2px 8px #0002; }
+  .auteur { font-style:normal; color:var(--doux); font-size:1rem; text-align:right; }
+  .rappel { font-weight:700; color:var(--bleu); text-align:center; margin-bottom:20px; }
+
+  fieldset { border:0; padding:0; margin:0 0 12px; }
+  legend { font-weight:700; margin-bottom:6px; }
+  .coche { display:flex; align-items:center; gap:12px; min-height:52px; background:var(--carte); border-radius:12px; padding:8px 12px; margin:6px 0; }
+  .coche input { width:24px; height:24px; flex:none; }
+  label.nombre { display:block; margin:12px 0; }
+  input[type="number"] { font:inherit; width:100%; min-height:52px; padding:8px 12px; margin-top:6px; border-radius:12px; border:1px solid #c9d1db; }
+  .erreur { color:var(--rouge); font-weight:600; }
+
+  #exportContenu li { margin-bottom:14px; }
+  #exportContenu ol ol { margin-top:4px; }
+  .lieu { color:var(--doux); font-size:.85rem; margin:0; }
+  .note { font-style:italic; color:#7a3e00; }
+
+  @media print {
+    body { background:#fff; font-size:12pt; }
+    main > section:not(#export), .pas-imprime { display:none !important; }
+    #export { display:block !important; }
+    .saut { break-before:page; }
+    #exportContenu li { break-inside:avoid; }
+  }
+  @media (prefers-reduced-motion: reduce) { .faces { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="accueil">
+    <h1>Mes révisions</h1>
+    <p id="etat" class="discret" role="status">Chargement des questions…</p>
+    <div class="filtre" role="group" aria-label="Quelles questions ?">
+      <button type="button" data-filtre="toutes">Les deux</button>
+      <button type="button" data-filtre="Précise">Précises</button>
+      <button type="button" data-filtre="Générale">Générales</button>
+    </div>
+    <button type="button" class="principal btn-rates">Je refais mes ratés (<span class="nb-rates">0</span>)</button>
+    <button type="button" id="btnFeuille">Feuille d'exercice</button>
+    <div id="listeUE"></div>
+    <button type="button" class="btn-export">J'exporte mes erreurs</button>
+  </section>
+
+  <section id="ordre" hidden>
+    <p class="discret" id="ordreUE"></p>
+    <h1 id="ordreTitre"></h1>
+    <p>Comment veux-tu réviser ce chapitre ?</p>
+    <button type="button" class="principal" id="btnDiapos">Dans l'ordre des diapos</button>
+    <button type="button" class="principal" id="btnVrac">En vrac</button>
+    <button type="button" class="btn-accueil">Retour</button>
+  </section>
+
+  <section id="feuille" hidden>
+    <h1>Feuille d'exercice</h1>
+    <p>Coche les chapitres à mélanger.</p>
+    <div id="feuilleChapitres"></div>
+    <label class="nombre">Nombre de questions
+      <input id="feuilleNb" type="number" min="1" value="20" inputmode="numeric">
+    </label>
+    <p id="feuilleMsg" class="erreur" role="alert"></p>
+    <button type="button" class="principal" id="btnLancerFeuille">C'est parti</button>
+    <button type="button" class="btn-accueil">Retour</button>
+  </section>
+
+  <section id="seance" hidden>
+    <div class="entete-carte"><span id="cDiapo"></span><span class="chrono" id="cChrono" aria-label="Temps écoulé">0:00</span></div>
+    <p class="discret" id="cLieu"></p>
+    <p class="discret" id="cCompteur"></p>
+    <div id="zoneCarte"></div>
+    <button type="button" id="btnTerminer">Terminer</button>
+  </section>
+
+  <section id="fin" hidden>
+    <h1 class="centre">Séance terminée</h1>
+    <p class="score" id="finScore"></p>
+    <p class="discret centre" id="finTemps"></p>
+    <blockquote class="citation"><p id="finCitation"></p><p class="auteur" id="finAuteur"></p></blockquote>
+    <p class="rappel">Petit rappel : ton homme pense fort à toi</p>
+    <button type="button" class="principal btn-rates">Je refais mes ratés (<span class="nb-rates">0</span>)</button>
+    <button type="button" class="btn-export">J'exporte mes erreurs</button>
+    <button type="button" class="btn-accueil">Retour à l'accueil</button>
+  </section>
+
+  <section id="export" hidden>
+    <div class="pas-imprime">
+      <button type="button" class="principal" id="btnImprimer">Imprimer ou enregistrer en PDF</button>
+      <button type="button" class="btn-accueil">Retour à l'accueil</button>
+    </div>
+    <div id="exportContenu"></div>
+  </section>
+</main>
+
+<script>
+// Le lien CSV publié du Google Sheets (Fichier > Partager > Publier sur le Web > CSV).
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQU0P3kh4NE3oQBEQMrwwMv2K4wbodN9gsBgFZyUHwENu90F8QdcRO8MazAjjsOrA/pub?gid=1421589360&single=true&output=csv";
+
+const CITATIONS = [
+  ["Ce n'est pas parce que les choses sont difficiles que nous n'osons pas, c'est parce que nous n'osons pas qu'elles sont difficiles.", "Sénèque"],
+  ["Personne ne peut te faire sentir inférieure sans ton consentement.", "Eleanor Roosevelt"],
+  ["Tu es plus courageuse que tu ne le crois, plus forte que tu ne le parais et plus intelligente que tu ne le penses.", "Winnie l'ourson"],
+  ["Petit à petit, l'oiseau fait son nid.", "Proverbe"],
+  ["Celui qui déplace une montagne commence par déplacer de petites pierres.", "Confucius"],
+  ["La patience est amère, mais son fruit est doux.", "Jean-Jacques Rousseau"],
+  ["Le succès, c'est d'aller d'échec en échec sans perdre son enthousiasme.", "Winston Churchill"],
+  ["Je ne perds jamais. Soit je gagne, soit j'apprends.", "Nelson Mandela"],
+  ["Ils ne savaient pas que c'était impossible, alors ils l'ont fait.", "Mark Twain"],
+  ["Le secret pour avancer, c'est de commencer.", "Mark Twain"],
+  ["La confiance en soi est le premier secret du succès.", "Ralph Waldo Emerson"],
+  ["Le génie, c'est 1 % d'inspiration et 99 % de transpiration.", "Thomas Edison"],
+  ["Vis comme si tu devais mourir demain. Apprends comme si tu devais vivre toujours.", "Gandhi"],
+  ["Vise la lune : même en cas d'échec, tu atterriras parmi les étoiles.", "Oscar Wilde"],
+  ["Sois toi-même, les autres sont déjà pris.", "Oscar Wilde"],
+  ["La vie, ce n'est pas d'attendre que l'orage passe, c'est d'apprendre à danser sous la pluie.", "Vivian Greene"],
+  ["Ce qui ne me tue pas me rend plus fort.", "Nietzsche"],
+  ["Tout le monde est un génie. Mais si on juge un poisson sur sa capacité à grimper à un arbre, il passera sa vie à se croire stupide.", "Einstein"],
+];
+
+// ---------- Mémoire du navigateur (protégée : la page marche même si elle est bloquée) ----------
+function lire(cle, defaut) {
+  try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : defaut; } catch { return defaut; }
+}
+function ecrire(cle, valeur) {
+  try { localStorage.setItem(cle, JSON.stringify(valeur)); } catch {}
+}
+const P = Object.assign({ acquis: {}, rates: {}, revoir: {}, filtre: "toutes" }, lire("revision-progression", {}));
+for (const k of ["acquis", "rates", "revoir"]) if (!P[k] || typeof P[k] !== "object") P[k] = {};
+const sauver = () => ecrire("revision-progression", P);
+
+// ---------- Lecture du CSV : guillemets, virgules et retours à la ligne dans les champs ----------
+function parseCSV(t) {
+  t = t.replace(/^﻿/, "");
+  const lignes = []; let ligne = [], champ = "", guillemets = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (guillemets) {
+      if (c === '"') { if (t[i + 1] === '"') { champ += '"'; i++; } else guillemets = false; }
+      else champ += c;
+    } else if (c === '"') guillemets = true;
+    else if (c === ",") { ligne.push(champ); champ = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && t[i + 1] === "\n") i++;
+      ligne.push(champ); lignes.push(ligne); ligne = []; champ = "";
+    } else champ += c;
+  }
+  if (champ !== "" || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes;
+}
+console.assert(JSON.stringify(parseCSV('﻿a,"b,c"\r\n"d""é","f\ng"\n')) === JSON.stringify([["a", "b,c"], ['d"é', "f\ng"]]), "parseCSV cassé");
+
+const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+function versQuestions(lignes) {
+  const entetes = (lignes[0] || []).map(norm);
+  const col = (nom) => entetes.indexOf(nom);
+  if (col("id") < 0 || col("question") < 0) return null;
+  const vus = new Set(), qs = [];
+  for (const l of lignes.slice(1)) {
+    const v = (nom) => (l[col(nom)] || "").trim();
+    const id = v("id");
+    if (!id || vus.has(id)) continue; // ligne vide ou doublon : on garde la première
+    vus.add(id);
+    const faux = [v("faux1"), v("faux2"), v("faux3")].filter(Boolean);
+    const niveau = norm(v("niveau"));
+    qs.push({
+      id, ue: v("ue") || "Sans UE", chap: v("chapitre") || "Sans chapitre",
+      qcm: norm(v("type")) === "qcm" && faux.length > 0,
+      niveau: niveau.startsWith("prec") ? "Précise" : niveau.startsWith("gen") ? "Générale" : "",
+      horsCours: norm(v("source")).startsWith("hors"),
+      diapo: v("diapo"), question: v("question"), aide: v("aide"), reponse: v("reponse"), faux,
+    });
+  }
+  return qs;
+}
+
+// ---------- Outils ----------
+const $ = (s) => document.querySelector(s);
+function el(tag, props = {}, ...enfants) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k.includes("-")) e.setAttribute(k, v);
+    else e[k] = v;
+  }
+  e.append(...enfants.filter((x) => x != null && x !== false));
+  return e;
+}
+function melanger(a) {
+  a = [...a];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function duree(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+const numDiapo = (q) => { const n = parseFloat(q.diapo); return isNaN(n) ? Infinity : n; };
+function montrer(id) {
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.id !== id;
+  window.scrollTo(0, 0);
+}
+
+// ---------- Données ----------
+let Q = [];
+const visibles = () => Q.filter((q) => P.filtre === "toutes" || q.niveau === P.filtre);
+function groupes(qs) { // l'ordre suit l'ordre d'apparition dans le Sheets
+  const g = new Map();
+  for (const q of qs) {
+    if (!g.has(q.ue)) g.set(q.ue, new Map());
+    const c = g.get(q.ue);
+    if (!c.has(q.chap)) c.set(q.chap, []);
+    c.get(q.chap).push(q);
+  }
+  return g;
+}
+
+async function charger() {
+  let qs = null, horsLigne = null;
+  try {
+    const r = await fetch(CSV_URL, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const texte = await r.text();
+    qs = versQuestions(parseCSV(texte));
+    if (!qs) throw new Error("pas un CSV de questions");
+    ecrire("revision-csv", { texte, date: Date.now() });
+  } catch {
+    const copie = lire("revision-csv", null);
+    if (copie && copie.texte) { qs = versQuestions(parseCSV(copie.texte)); horsLigne = copie.date; }
+  }
+  if (!qs) { $("#etat").textContent = "Impossible de charger les questions. Vérifie ta connexion et recharge la page."; return; }
+  Q = qs;
+  $("#etat").textContent = horsLigne
+    ? `Hors ligne : questions enregistrées le ${new Date(horsLigne).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}.`
+    : "";
+  afficherAccueil();
+}
+
+// ---------- Accueil ----------
+function majCompteurs() {
+  const qs = visibles();
+  const nb = qs.filter((q) => P.rates[q.id]).length;
+  document.querySelectorAll(".nb-rates").forEach((s) => (s.textContent = nb));
+  document.querySelectorAll(".btn-rates").forEach((b) => (b.disabled = nb === 0));
+  const aExporter = qs.some((q) => P.rates[q.id] || P.revoir[q.id]);
+  document.querySelectorAll(".btn-export").forEach((b) => (b.disabled = !aExporter));
+}
+
+function afficherAccueil() {
+  clearInterval(minuteur);
+  document.querySelectorAll("[data-filtre]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.filtre === P.filtre));
+  majCompteurs();
+  const liste = $("#listeUE");
+  liste.replaceChildren();
+  const qs = visibles();
+  if (Q.length && !qs.length) liste.append(el("p", { class: "discret", textContent: "Aucune question pour ce filtre." }));
+  for (const [ue, chaps] of groupes(qs)) {
+    liste.append(el("h2", { textContent: ue }));
+    for (const [chap, lst] of chaps) {
+      const n = lst.filter((q) => P.acquis[q.id]).length;
+      liste.append(el("button", { type: "button", class: "chapitre", onclick: () => choisirOrdre(ue, chap, lst) },
+        el("span", { textContent: chap }),
+        el("span", { class: "chap-chiffres", textContent: `${n} / ${lst.length}`, "aria-label": `${n} acquises sur ${lst.length}` }),
+        el("span", { class: "barre", "aria-hidden": "true" }, el("span", { style: `width:${(100 * n) / lst.length}%` }))));
+    }
+  }
+  montrer("accueil");
+}
+
+// ---------- Mode chapitre ----------
+let chapitreChoisi = [];
+function choisirOrdre(ue, chap, lst) {
+  chapitreChoisi = lst;
+  $("#ordreUE").textContent = ue;
+  $("#ordreTitre").textContent = chap;
+  montrer("ordre");
+}
+
+// ---------- Mode feuille d'exercice ----------
+function afficherFeuille() {
+  const zone = $("#feuilleChapitres");
+  zone.replaceChildren();
+  $("#feuilleMsg").textContent = "";
+  for (const [ue, chaps] of groupes(visibles())) {
+    const fs = el("fieldset", {}, el("legend", { textContent: ue }));
+    for (const [chap, lst] of chaps) fs.append(el("label", { class: "coche" }, el("input", { type: "checkbox", _questions: lst }), `${chap} (${lst.length})`));
+    zone.append(fs);
+  }
+  montrer("feuille");
+}
+function lancerFeuille() {
+  const qs = [...document.querySelectorAll("#feuilleChapitres input:checked")].flatMap((i) => i._questions);
+  if (!qs.length) { $("#feuilleMsg").textContent = "Coche au moins un chapitre."; return; }
+  const n = Math.max(1, parseInt($("#feuilleNb").value, 10) || 20);
+  lancer(melanger(qs).slice(0, n)); // le tirage au hasard mélange QCM et questions ouvertes
+}
+
+// ---------- Séance ----------
+let S = null, minuteur = null;
+function lancer(liste) {
+  if (!liste.length) return;
+  S = { liste, i: 0, justes: 0, total: 0, debut: Date.now() };
+  clearInterval(minuteur);
+  const tic = () => ($("#cChrono").textContent = duree(Date.now() - S.debut));
+  tic(); minuteur = setInterval(tic, 1000);
+  montrer("seance");
+  afficherCarte();
+}
+
+function afficherCarte() {
+  if (S.i >= S.liste.length) return terminer();
+  const q = S.liste[S.i];
+  $("#cDiapo").textContent = q.diapo ? `Diapo ${q.diapo}` : "";
+  $("#cLieu").textContent = `${q.ue} · ${q.chap}`;
+  $("#cCompteur").textContent = `Question ${S.i + 1} / ${S.liste.length}`;
+  $("#zoneCarte").replaceChildren(q.qcm ? carteQCM(q) : carteOuverte(q));
+  majRevoir(q);
+  window.scrollTo(0, 0);
+}
+
+function repondre(q, juste) {
+  S.total++;
+  if (juste) { S.justes++; P.acquis[q.id] = 1; delete P.rates[q.id]; }
+  else { delete P.acquis[q.id]; P.rates[q.id] = 1; }
+  sauver();
+}
+function suivante() { S.i++; afficherCarte(); }
+
+const badges = (q) => (q.horsCours || q.niveau) && el("div", {},
+  q.horsCours && el("span", { class: "badge hors", textContent: "Hors cours" }),
+  q.niveau && el("span", { class: "badge", textContent: q.niveau }));
+
+function blocIndice(q) {
+  if (!q.aide) return null;
+  const aide = el("p", { class: "aide", hidden: true, textContent: q.aide });
+  const b = el("button", { type: "button", class: "petit", textContent: "Indice",
+    onclick: (e) => { e.stopPropagation(); aide.hidden = false; b.hidden = true; } });
+  return el("div", {}, b, aide);
+}
+const boutonRevoir = (q) => el("button", { type: "button", class: "petit revoir",
+  onclick: (e) => { e.stopPropagation(); if (P.revoir[q.id]) delete P.revoir[q.id]; else P.revoir[q.id] = 1; sauver(); majRevoir(q); } });
+function majRevoir(q) {
+  const on = !!P.revoir[q.id];
+  document.querySelectorAll("#zoneCarte .revoir").forEach((b) => {
+    b.textContent = on ? "Mise de côté ✓ (annuler)" : "Erreur / à revoir";
+    b.setAttribute("aria-pressed", on);
+  });
+}
+
+function carteOuverte(q) {
+  const carte = el("div", { class: "retournable" });
+  const retourner = () => {
+    carte.classList.toggle("retournee");
+    carte.querySelector(carte.classList.contains("retournee") ? ".ok" : ".voir").focus({ preventScroll: true });
+  };
+  carte.addEventListener("click", retourner);
+  const recto = el("div", { class: "face recto" },
+    badges(q),
+    el("p", { class: "question", textContent: q.question }),
+    blocIndice(q),
+    el("button", { type: "button", class: "principal voir", textContent: "Voir la réponse", onclick: (e) => { e.stopPropagation(); retourner(); } }),
+    el("p", { class: "discret", textContent: "ou touche la carte pour la retourner" }),
+    boutonRevoir(q));
+  const choisir = (juste) => (e) => { e.stopPropagation(); repondre(q, juste); suivante(); };
+  const verso = el("div", { class: "face verso" },
+    el("p", { class: "etiquette", textContent: "Réponse" }),
+    el("p", { class: "reponse", textContent: q.reponse }),
+    el("div", { class: "duo" },
+      el("button", { type: "button", class: "ok", textContent: "Je savais", onclick: choisir(true) }),
+      el("button", { type: "button", class: "ko", textContent: "Je savais pas", onclick: choisir(false) })),
+    boutonRevoir(q));
+  carte.append(el("div", { class: "faces" }, recto, verso));
+  return carte;
+}
+
+function carteQCM(q) {
+  const verdict = el("p", { class: "verdict", role: "status" });
+  const suiv = el("button", { type: "button", class: "principal", hidden: true, textContent: "Suivante", onclick: suivante });
+  const choix = melanger([q.reponse, ...q.faux]).map((texte) =>
+    el("button", { type: "button", class: "choix", textContent: texte, onclick: (e) => {
+      const juste = texte === q.reponse;
+      for (const b of choix) { b.disabled = true; if (b.textContent === q.reponse) b.classList.add("juste"); }
+      if (!juste) e.currentTarget.classList.add("faux");
+      verdict.textContent = juste ? "Juste !" : "Faux : la bonne réponse est en vert.";
+      verdict.style.color = juste ? "var(--vert)" : "var(--rouge)";
+      repondre(q, juste);
+      suiv.hidden = false;
+      suiv.focus({ preventScroll: true });
+    } }));
+  return el("div", { class: "carte" },
+    badges(q),
+    el("p", { class: "question", textContent: q.question }),
+    blocIndice(q),
+    ...choix, verdict, suiv,
+    boutonRevoir(q));
+}
+
+// ---------- Fin de séance ----------
+function terminer() {
+  clearInterval(minuteur);
+  $("#finScore").textContent = `${S.justes} / ${S.total}`;
+  $("#finTemps").textContent = `Temps passé : ${duree(Date.now() - S.debut)}`;
+  const [texte, auteur] = CITATIONS[Math.floor(Math.random() * CITATIONS.length)];
+  $("#finCitation").textContent = `« ${texte} »`;
+  $("#finAuteur").textContent = `— ${auteur}`;
+  majCompteurs();
+  montrer("fin");
+}
+
+// ---------- Export des erreurs (page imprimable, à enregistrer en PDF) ----------
+function afficherExport() {
+  const qs = visibles();
+  const liste = [...qs.filter((q) => P.rates[q.id]), ...qs.filter((q) => P.revoir[q.id] && !P.rates[q.id])];
+  const enonces = el("ol"), corrige = el("ol");
+  for (const q of liste) {
+    const choix = q.qcm ? melanger([q.reponse, ...q.faux]) : null;
+    enonces.append(el("li", {},
+      el("p", { class: "lieu", textContent: `${q.ue} · ${q.chap}${q.diapo ? ` · Diapo ${q.diapo}` : ""}` }),
+      el("p", { class: "question", textContent: q.question }),
+      choix && el("ol", { type: "A" }, ...choix.map((c) => el("li", { textContent: c }))),
+      P.revoir[q.id] && el("p", { class: "note", textContent: "Tu voulais revérifier cette question" })));
+    corrige.append(el("li", {},
+      el("span", { class: "reponse", textContent: (choix ? "ABCD"[choix.indexOf(q.reponse)] + ". " : "") + q.reponse }),
+      q.diapo && el("span", { class: "discret", textContent: ` (diapo ${q.diapo})` })));
+  }
+  $("#exportContenu").replaceChildren(
+    el("h1", { textContent: "Mes erreurs à retravailler" }),
+    el("p", { class: "discret", textContent: new Date().toLocaleDateString("fr-FR", { dateStyle: "long" }) }),
+    liste.length ? enonces : el("p", { textContent: "Aucune erreur ni question à revoir. Bravo !" }),
+    liste.length && el("h2", { class: "saut", textContent: "Corrigé" }),
+    liste.length && corrige);
+  montrer("export");
+}
+
+// ---------- Branchements ----------
+document.querySelectorAll("[data-filtre]").forEach((b) => b.addEventListener("click", () => { P.filtre = b.dataset.filtre; sauver(); afficherAccueil(); }));
+document.querySelectorAll(".btn-rates").forEach((b) => b.addEventListener("click", () => lancer(melanger(visibles().filter((q) => P.rates[q.id])))));
+document.querySelectorAll(".btn-export").forEach((b) => b.addEventListener("click", afficherExport));
+document.querySelectorAll(".btn-accueil").forEach((b) => b.addEventListener("click", afficherAccueil));
+$("#btnFeuille").addEventListener("click", afficherFeuille);
+$("#btnLancerFeuille").addEventListener("click", lancerFeuille);
+$("#btnDiapos").addEventListener("click", () => lancer([...chapitreChoisi].sort((a, b) => numDiapo(a) - numDiapo(b))));
+$("#btnVrac").addEventListener("click", () => lancer(melanger(chapitreChoisi)));
+$("#btnTerminer").addEventListener("click", terminer);
+$("#btnImprimer").addEventListener("click", () => window.print());
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+charger();
+</script>
+</body>
+</html>
